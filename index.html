@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>참주를 찾아라 — 도편추방 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Serif+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --clay:#c25a2e;        /* 도편 점토색 */
+    --clay-lite:#d97d4a;
+    --clay-deep:#9c4322;
+    --ink:#1a1310;         /* 흑색상 도기의 검정 */
+    --ink-soft:#2c2119;
+    --aegean:#132638;      /* 에게해 밤 */
+    --aegean-deep:#0c1a27;
+    --bone:#ede0c8;        /* 뼈·양피지 */
+    --bone-dim:#c9b59a;
+    --gold:#d4a24c;        /* 월계·황토 강조 */
+    --line: rgba(237,224,200,.16);
+    --shadow: 0 18px 44px -18px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Serif KR",serif;
+    color:var(--bone);
+    background:
+      radial-gradient(120% 80% at 50% -10%, #1b3247 0%, var(--aegean) 40%, var(--aegean-deep) 100%);
+    min-height:100dvh;
+    display:flex; flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--clay);color:var(--bone)}
+
+  /* 상단 프리즈(그리스 문양 느낌의 띠) */
+  .frieze{
+    height:12px; flex:0 0 auto;
+    background:
+      repeating-linear-gradient(90deg, var(--gold) 0 9px, transparent 9px 18px) 0 0/100% 4px no-repeat,
+      repeating-linear-gradient(90deg, var(--clay) 0 6px, transparent 6px 18px) 6px 8px/100% 4px no-repeat,
+      var(--ink);
+    border-bottom:1px solid rgba(0,0,0,.4);
+  }
+
+  .wrap{
+    flex:1 1 auto;
+    display:flex; align-items:center; justify-content:center;
+    padding:clamp(18px,3.5vw,42px);
+    width:100%;
+  }
+  .stage{
+    width:100%; max-width:940px;
+    animation:rise .5s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+
+  .eyebrow{
+    font-family:"Marcellus",serif;
+    letter-spacing:.32em; text-transform:uppercase;
+    font-size:clamp(.62rem,1.4vw,.8rem);
+    color:var(--gold); opacity:.9;
+    display:flex; align-items:center; gap:.9em; justify-content:center;
+    margin-bottom:1.1rem;
+  }
+  .eyebrow::before,.eyebrow::after{content:"";height:1px;flex:1;max-width:64px;background:linear-gradient(90deg,transparent,var(--gold))}
+  .eyebrow::after{background:linear-gradient(90deg,var(--gold),transparent)}
+
+  h1{
+    font-weight:900; line-height:1.02;
+    font-size:clamp(2.6rem,8vw,5.2rem);
+    letter-spacing:-.01em; text-align:center;
+    text-shadow:0 2px 0 var(--clay-deep), 0 3px 30px rgba(0,0,0,.5);
+  }
+  h1 .amp{color:var(--clay-lite)}
+  .lede{
+    text-align:center; max-width:38ch; margin:1.3rem auto 0;
+    color:var(--bone-dim); font-size:clamp(1rem,2.3vw,1.18rem);
+    line-height:1.7;
+  }
+
+  .card{
+    background:linear-gradient(180deg,#183043,#102030);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:clamp(22px,3.4vw,40px);
+  }
+
+  .btn{
+    font-family:"Noto Serif KR",serif; font-weight:700;
+    font-size:clamp(1rem,2.4vw,1.15rem);
+    color:var(--bone); cursor:pointer;
+    border:none; border-radius:999px;
+    padding:.95em 1.8em;
+    background:linear-gradient(180deg,var(--clay-lite),var(--clay));
+    box-shadow:0 10px 24px -10px var(--clay-deep), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+    letter-spacing:.01em;
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+  .btn:active{transform:translateY(0)}
+  .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .btn.ghost{
+    background:transparent; color:var(--bone-dim);
+    border:1px solid var(--line); box-shadow:none; font-weight:600;
+  }
+  .btn.ghost:hover{color:var(--bone);border-color:var(--gold)}
+  .btn.wide{width:100%}
+  .btn.lg{font-size:clamp(1.1rem,2.8vw,1.35rem);padding:1.05em 2em}
+  .btn[disabled]{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+
+  .row{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center}
+  .center{text-align:center}
+  .mt{margin-top:1.6rem}
+  .mt-s{margin-top:.9rem}
+
+  .label{
+    font-family:"Marcellus",serif; letter-spacing:.18em; text-transform:uppercase;
+    font-size:.72rem; color:var(--gold); margin-bottom:.7rem; display:block;
+  }
+
+  /* 스테퍼 */
+  .stepper{display:inline-flex;align-items:center;gap:.4rem;background:var(--aegean-deep);border:1px solid var(--line);border-radius:14px;padding:.35rem}
+  .stepper button{
+    width:2.6rem;height:2.6rem;border-radius:10px;border:none;cursor:pointer;
+    background:var(--ink-soft);color:var(--bone);font-size:1.5rem;font-family:"Marcellus",serif;
+    transition:background .12s}
+  .stepper button:hover{background:var(--clay-deep)}
+  .stepper .val{min-width:2.6rem;text-align:center;font-size:1.6rem;font-weight:700;font-family:"Marcellus",serif}
+
+  /* 카테고리 칩 */
+  .chips{display:flex;flex-wrap:wrap;gap:.55rem}
+  .chip{
+    font-family:"Noto Serif KR",serif;font-weight:600;font-size:.98rem;
+    padding:.6em 1.1em;border-radius:999px;cursor:pointer;
+    background:var(--aegean-deep);border:1px solid var(--line);color:var(--bone-dim);
+    transition:all .12s}
+  .chip:hover{border-color:var(--gold);color:var(--bone)}
+  .chip[aria-pressed="true"]{background:var(--clay);border-color:var(--clay-lite);color:var(--bone)}
+
+  .setup-grid{display:grid;gap:1.5rem}
+  @media(min-width:640px){.setup-grid{grid-template-columns:1fr 1fr}}
+  .field{background:var(--aegean-deep);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem}
+
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .switch{position:relative;width:56px;height:30px;flex:0 0 auto}
+  .switch input{opacity:0;width:100%;height:100%;cursor:pointer;position:absolute;z-index:2;margin:0}
+  .switch .track{position:absolute;inset:0;background:var(--ink-soft);border-radius:999px;transition:.15s;border:1px solid var(--line)}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bone-dim);transition:.15s}
+  .switch input:checked + .track{background:var(--clay)}
+  .switch input:checked + .track::after{transform:translateX(26px);background:var(--bone)}
+  .switch input:focus-visible + .track{outline:3px solid var(--gold);outline-offset:2px}
+
+  textarea,input.text{
+    width:100%;font-family:"Noto Serif KR",serif;font-size:1rem;color:var(--bone);
+    background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem;resize:vertical}
+  textarea:focus,input.text:focus{outline:none;border-color:var(--gold)}
+  .names-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.6rem}
+  .names-grid input{font-size:.95rem}
+
+  .hint{color:var(--bone-dim);font-size:.9rem;line-height:1.6}
+
+  /* 역할 카드 (점토판) */
+  .turnbar{text-align:center;margin-bottom:1.4rem}
+  .turnbar .who{font-size:clamp(1.8rem,6vw,2.8rem);font-weight:900}
+  .turnbar .sub{color:var(--bone-dim);margin-top:.4rem}
+
+  .flip{perspective:1600px;max-width:460px;margin:0 auto}
+  .flip-inner{position:relative;width:100%;aspect-ratio:5/6;transition:transform .55s cubic-bezier(.3,.8,.2,1);transform-style:preserve-3d}
+  .flip.open .flip-inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.6rem;text-align:center}
+  .face.back{transform:rotateY(180deg)}
+  .face.front{
+    cursor:pointer;
+    background:radial-gradient(120% 120% at 50% 20%,#20374b,#0e1d2a);
+    border:1px solid var(--line);
+  }
+  .face.front .seal{font-family:"Marcellus",serif;letter-spacing:.3em;color:var(--gold);font-size:.8rem;margin-bottom:1rem}
+  .face.front .tap{font-size:1.35rem;font-weight:700}
+  .face.front .amphora{font-size:3.4rem;margin-bottom:.6rem;filter:sepia(.3)}
+
+  .face.citizen{background:radial-gradient(120% 120% at 50% 15%,#204a34,#0e2419);border:2px solid #3f7d59}
+  .face.tyrant{background:radial-gradient(120% 120% at 50% 15%,#5a1f14,#2a0d08);border:2px solid var(--clay)}
+  .face.back .role{font-family:"Marcellus",serif;letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;opacity:.85;margin-bottom:.5rem}
+  .face.back .name{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:900;margin-bottom:.9rem}
+  .face.back .word{font-size:clamp(2.2rem,9vw,3.6rem);font-weight:900;line-height:1.05;color:var(--bone);text-shadow:0 2px 20px rgba(0,0,0,.4)}
+  .face.back .word.small{font-size:clamp(1.3rem,5vw,1.9rem)}
+  .face.back .tip{margin-top:1.1rem;font-size:.95rem;color:rgba(237,224,200,.8);max-width:26ch}
+
+  /* 토론 */
+  .order{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin:1.4rem 0}
+  .seat{
+    display:flex;align-items:center;gap:.5rem;
+    background:var(--aegean-deep);border:1px solid var(--line);border-radius:999px;
+    padding:.5rem .95rem .5rem .5rem;font-weight:600}
+  .seat .num{width:1.9rem;height:1.9rem;border-radius:50%;background:var(--clay);display:grid;place-items:center;font-family:"Marcellus",serif;font-size:.95rem;flex:0 0 auto}
+  .arrow{color:var(--gold);align-self:center;font-size:1.2rem}
+
+  .timerbox{display:flex;align-items:center;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+  .timer{font-family:"Marcellus",serif;font-size:clamp(2.4rem,10vw,3.6rem);font-weight:400;letter-spacing:.05em;min-width:3.5ch;text-align:center}
+  .timer.warn{color:var(--clay-lite)}
+
+  .peek{
+    margin-top:1.2rem;border:1px dashed var(--clay);border-radius:14px;padding:1rem;
+    background:rgba(194,90,46,.08)}
+  .peek .warn{color:var(--gold);font-size:.85rem;letter-spacing:.05em;margin-bottom:.6rem}
+  .peek .revealword{font-size:clamp(1.8rem,7vw,2.8rem);font-weight:900;text-align:center}
+
+  /* 투표(도편) */
+  .shards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-top:1.2rem}
+  .shard{
+    position:relative;cursor:pointer;
+    background:linear-gradient(160deg,var(--clay-lite),var(--clay) 55%,var(--clay-deep));
+    color:var(--ink);
+    clip-path:polygon(4% 10%,42% 3%,72% 0,96% 12%,100% 46%,94% 82%,68% 100%,30% 96%,6% 84%,0 44%);
+    padding:1.4rem 1rem 1.2rem;text-align:center;
+    box-shadow:0 12px 22px -12px rgba(0,0,0,.7), inset 0 2px 0 rgba(255,255,255,.25);
+    transition:transform .1s ease, filter .1s ease;
+    min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  }
+  .shard::before{content:"";position:absolute;inset:0;clip-path:inherit;
+    background:radial-gradient(60% 40% at 30% 25%,rgba(255,255,255,.25),transparent 60%),
+               radial-gradient(50% 50% at 75% 80%,rgba(0,0,0,.14),transparent 60%);mix-blend-mode:overlay;pointer-events:none}
+  .shard:hover{transform:translateY(-3px) rotate(-.5deg);filter:brightness(1.04)}
+  .shard .pnum{font-family:"Marcellus",serif;font-size:.72rem;letter-spacing:.14em;opacity:.75}
+  .shard .pname{font-weight:900;font-size:1.15rem;line-height:1.1;margin:.15rem 0 .5rem;word-break:keep-all}
+  .shard .count{font-family:"Marcellus",serif;font-size:2.6rem;font-weight:400;line-height:1}
+  .shard .minus{
+    position:absolute;top:6px;right:10px;width:1.9rem;height:1.9rem;border-radius:50%;
+    border:none;background:rgba(26,19,16,.8);color:var(--bone);font-size:1.2rem;cursor:pointer;line-height:1;z-index:3}
+  .shard .minus:hover{background:var(--ink)}
+  .shard.exiled{animation:crack .6s ease both}
+  .shard .stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .shard .stamp span{font-family:"Noto Serif KR";font-weight:900;color:var(--ink);border:4px solid var(--ink);border-radius:8px;padding:.1em .4em;transform:rotate(-14deg);font-size:1.4rem;letter-spacing:.08em;background:rgba(237,224,200,.5)}
+  @keyframes crack{0%{transform:none}20%{transform:translate(-4px,2px) rotate(-1deg)}40%{transform:translate(5px,-2px) rotate(1.5deg)}60%{transform:translate(-3px,1px)}100%{transform:none}}
+
+  .tally-total{text-align:center;color:var(--bone-dim);margin-top:1.2rem;font-size:.95rem}
+  .tally-total b{color:var(--bone);font-family:"Marcellus",serif;font-size:1.2rem}
+
+  /* 결과 */
+  .verdict{text-align:center}
+  .verdict .vtag{font-family:"Marcellus",serif;letter-spacing:.24em;text-transform:uppercase;font-size:.85rem;margin-bottom:.8rem}
+  .verdict.win .vtag{color:#7fd6a2}
+  .verdict.lose .vtag{color:var(--clay-lite)}
+  .verdict.tie .vtag{color:var(--gold)}
+  .verdict h2{font-size:clamp(1.8rem,6vw,3rem);font-weight:900;line-height:1.1;margin-bottom:.7rem}
+  .verdict .vsub{color:var(--bone-dim);max-width:44ch;margin:0 auto;line-height:1.7}
+
+  .reveal-word{margin:1.6rem auto;max-width:360px;text-align:center;background:var(--aegean-deep);border:1px solid var(--line);border-radius:14px;padding:1rem}
+  .reveal-word .l{font-family:"Marcellus";letter-spacing:.2em;font-size:.7rem;color:var(--gold)}
+  .reveal-word .w{font-size:clamp(1.6rem,6vw,2.4rem);font-weight:900;margin-top:.3rem}
+
+  .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.7rem;margin-top:1.3rem}
+  .rchip{border-radius:12px;padding:.7rem .5rem;text-align:center;border:1px solid var(--line);background:var(--aegean-deep)}
+  .rchip .rn{font-family:"Marcellus";font-size:.68rem;letter-spacing:.1em;opacity:.7}
+  .rchip .rname{font-weight:700;margin:.15rem 0 .35rem;word-break:keep-all;font-size:.98rem}
+  .rchip .rrole{font-size:.82rem;font-weight:700;border-radius:999px;padding:.15em .7em;display:inline-block}
+  .rchip.tyrant{border-color:var(--clay)}
+  .rchip.tyrant .rrole{background:var(--clay);color:var(--ink)}
+  .rchip.citizen .rrole{background:rgba(63,125,89,.35);color:#bfe6cd}
+  .rchip.voted{box-shadow:0 0 0 2px var(--gold) inset}
+
+  .lesson{margin-top:1.6rem;border-left:3px solid var(--gold);background:rgba(212,162,76,.07);padding:1rem 1.2rem;border-radius:0 12px 12px 0}
+  .lesson h3{font-family:"Marcellus";letter-spacing:.14em;font-size:.78rem;color:var(--gold);margin-bottom:.5rem;text-transform:uppercase}
+  .lesson p{color:var(--bone-dim);line-height:1.75;font-size:.96rem}
+
+  .steps{display:flex;gap:.4rem;justify-content:center;margin-top:2rem}
+  .steps i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:.2s}
+  .steps i.on{background:var(--clay);transform:scale(1.3)}
+
+  footer.credit{flex:0 0 auto;text-align:center;padding:.9rem;color:rgba(237,224,200,.4);font-size:.78rem;letter-spacing:.02em}
+</style>
+</head>
+<body>
+  <div class="frieze"></div>
+  <div class="wrap"><div class="stage" id="stage"></div></div>
+  <footer class="credit">참주를 찾아라 · 도편추방(Ostracism) 게임 · 수업용</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 제시어 은행 ----------
+  const BANK = {
+    "일상 사물": ["우산","자전거","냉장고","안경","손목시계","칫솔","거울","가위","지갑","베개","선풍기","계단","자물쇠","리모컨","빨대","연필","비누","우체통","사다리","돋보기"],
+    "음식": ["피자","김치","라면","초콜릿","떡볶이","햄버거","아이스크림","삼겹살","수박","계란","호빵","팝콘","꿀","식초","마시멜로","오징어","송편","군고구마","커피","바나나"],
+    "동물": ["사자","펭귄","코끼리","고래","다람쥐","부엉이","문어","캥거루","악어","고슴도치","박쥐","해파리","낙타","여우","카멜레온","달팽이","독수리","나무늘보","벌","두더지"],
+    "장소": ["학교","병원","도서관","놀이공원","수영장","영화관","편의점","지하철","공항","전통시장","목욕탕","등대","동물원","박물관","주유소","캠핑장","경기장","정류장","전망대","미용실"],
+    "역사·유물": ["올림픽","신전","피라미드","왕관","방패","항아리","동상","지도","나침반","횃불","성벽","투구","저울","수레","돛단배","비석","가면","동전","우물","무기고"]
+  };
+  const CATS = Object.keys(BANK);
+
+  // ---------- 상태 ----------
+  const S = {
+    phase:"home",
+    count:8, liars:1,
+    cat:"일상 사물", custom:"", specific:"",
+    hint:true,
+    names:[],            // 길이 count
+    roles:[],            // 'citizen' | 'tyrant'
+    keyword:"",
+    order:[],
+    revealIdx:0, flipped:false,
+    votes:[],
+    timerSec:30, timerLeft:30, timerRun:false, timerId:null,
+    peek:false
+  };
+
+  const $ = (sel,root=document)=>root.querySelector(sel);
+  const stage = $("#stage");
+  const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const nameOf = i => (S.names[i] && S.names[i].trim()) ? S.names[i].trim() : (i+1)+"번";
+  const esc = s => (s+"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function pickKeyword(){
+    if(S.specific && S.specific.trim()) return S.specific.trim();
+    let pool;
+    if(S.cat === "직접 입력"){
+      pool = S.custom.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+      if(!pool.length) pool = BANK["일상 사물"];
+    } else if(S.cat === "전체 랜덤"){
+      pool = CATS.reduce((a,c)=>a.concat(BANK[c]),[]);
+    } else {
+      pool = BANK[S.cat] || BANK["일상 사물"];
+    }
+    return pool[(Math.random()*pool.length)|0];
+  }
+
+  function assignRoles(){
+    S.keyword = pickKeyword();
+    S.roles = new Array(S.count).fill("citizen");
+    const idx = shuffle([...Array(S.count).keys()]).slice(0, Math.min(S.liars, S.count-1));
+    idx.forEach(i => S.roles[i] = "tyrant");
+    S.order = shuffle([...Array(S.count).keys()]);
+    S.votes = new Array(S.count).fill(0);
+    S.revealIdx = 0; S.flipped = false; S.peek = false;
+    stopTimer(); S.timerLeft = S.timerSec;
+  }
+
+  // ---------- 타이머 ----------
+  function stopTimer(){ if(S.timerId){clearInterval(S.timerId);S.timerId=null;} S.timerRun=false; }
+  function tickRender(){ const t=$("#tmr"); if(t){ t.textContent=fmt(S.timerLeft); t.classList.toggle("warn",S.timerLeft<=10);} }
+  function fmt(s){ const m=(s/60)|0, r=s%60; return m+":"+String(r).padStart(2,"0"); }
+
+  // ================= 렌더 =================
+  function render(){
+    stopIfLeaving();
+    const map = {home:home, setup:setup, roles:roles, discuss:discuss, vote:vote, result:result};
+    stage.innerHTML = map[S.phase]();
+    wire();
+    stage.style.animation="none"; void stage.offsetWidth; stage.style.animation="";
+  }
+  function stopIfLeaving(){ if(S.phase!=="discuss") stopTimer(); }
+  function go(p){ S.phase=p; render(); window.scrollTo({top:0}); }
+
+  // ---------- 화면들 ----------
+  function home(){
+    return `
+    <div class="center">
+      <div class="eyebrow">Athenai · 도편추방</div>
+      <h1>참주를 찾아라</h1>
+      <p class="lede">시민 사이에 숨어든 <b style="color:var(--clay-lite)">참주(僭主)</b>가 있다.
+      애매한 설명 속에서 그를 가려내고, 도편에 이름을 새겨 추방하라.</p>
+      <div class="row mt" style="margin-top:2.2rem">
+        <button class="btn lg" data-go="setup">놀이 준비하기</button>
+        <button class="btn ghost lg" data-act="how">놀이 방법</button>
+      </div>
+      <div id="howbox"></div>
+    </div>`;
+  }
+
+  function howHTML(){
+    return `
+    <div class="card mt center" style="text-align:left;max-width:640px;margin-left:auto;margin-right:auto">
+      <span class="label">진행 순서</span>
+      <p class="hint" style="font-size:1rem;line-height:1.9">
+        <b style="color:var(--bone)">① 역할 나누기</b> — 앞에 나온 참가자 6~8명에게 기기를 돌려가며 각자 역할을 확인시킵니다.
+        대부분은 <b style="color:#bfe6cd">시민(제시어를 앎)</b>, 한 명은 <b style="color:var(--clay-lite)">참주(제시어를 모름)</b>입니다.<br><br>
+        <b style="color:var(--bone)">② 토론</b> — 참가자들이 두 바퀴를 돌며 제시어를 <b>애매하게</b> 설명합니다.
+        앉아 있는 학생들과 교사는 제시어를 알고 있으므로 누가 어설픈지 지켜봅니다.<br><br>
+        <b style="color:var(--bone)">③ 도편 투표</b> — 앉은 학생들에게 도편(종이)을 나눠 참주라 생각하는 번호를 적게 하고, 개표 수를 입력합니다.<br><br>
+        <b style="color:var(--bone)">④ 추방</b> — 가장 많은 표를 받은 사람이 추방됩니다. 그가 참주였는지 확인합니다.
+      </p>
+      <div class="center mt"><button class="btn ghost" data-act="how">닫기</button></div>
+    </div>`;
+  }
+
+  function setup(){
+    const catChips = ["직접 입력","전체 랜덤",...CATS];
+    return `
+    <div class="center"><div class="eyebrow">준비</div>
+    <h1 style="font-size:clamp(2rem,6vw,3.2rem)">놀이 준비</h1></div>
+
+    <div class="setup-grid mt">
+      <div class="field">
+        <span class="label">참가자 수 (앞에 나온 학생)</span>
+        <div class="stepper" data-step="count">
+          <button data-d="-1" aria-label="줄이기">−</button>
+          <span class="val" id="v-count">${S.count}</span>
+          <button data-d="1" aria-label="늘리기">+</button>
+        </div>
+        <p class="hint mt-s">권장 6~8명 · 4~12명 가능</p>
+      </div>
+
+      <div class="field">
+        <span class="label">참주(라이어) 수</span>
+        <div class="stepper" data-step="liars">
+          <button data-d="-1" aria-label="줄이기">−</button>
+          <span class="val" id="v-liars">${S.liars}</span>
+          <button data-d="1" aria-label="늘리기">+</button>
+        </div>
+        <p class="hint mt-s">보통 1명. 인원이 많으면 2명도 가능</p>
+      </div>
+    </div>
+
+    <div class="field mt">
+      <span class="label">제시어 분야</span>
+      <div class="chips" id="cats">
+        ${catChips.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join("")}
+      </div>
+      <div id="cat-extra" class="mt-s">${catExtra()}</div>
+      <p class="hint mt-s">시작할 때 이 분야에서 제시어가 <b>무작위로</b> 정해집니다. 교사는 ‘토론’ 화면에서 몰래 확인할 수 있어요.</p>
+    </div>
+
+    <div class="field mt toggle">
+      <div>
+        <span class="label" style="margin-bottom:.2rem">참주에게 분야 힌트 주기</span>
+        <p class="hint">켜면 참주가 “분야: 음식”처럼 힌트를 봅니다. (난이도 하향)</p>
+      </div>
+      <label class="switch"><input type="checkbox" id="hint" ${S.hint?"checked":""}><span class="track"></span></label>
+    </div>
+
+    <details class="field mt" ${S.names.some(n=>n&&n.trim())?"open":""}>
+      <summary style="cursor:pointer;font-weight:700;color:var(--gold);font-family:'Marcellus';letter-spacing:.1em">참가자 이름 (선택)</summary>
+      <div class="names-grid mt-s" id="names">
+        ${Array.from({length:S.count},(_,i)=>`<input class="text" data-name="${i}" placeholder="${i+1}번" value="${esc(S.names[i]||"")}">`).join("")}
+      </div>
+      <p class="hint mt-s">비워두면 번호로 표시됩니다. 이름을 넣으면 추방 장면이 훨씬 극적이에요.</p>
+    </details>
+
+    <div class="row mt" style="margin-top:2rem">
+      <button class="btn ghost" data-go="home">← 뒤로</button>
+      <button class="btn lg" data-act="start">역할 나누기 시작 →</button>
+    </div>`;
+  }
+
+  function catExtra(){
+    if(S.cat==="직접 입력")
+      return `<textarea rows="3" id="custom" placeholder="쉼표 또는 줄바꿈으로 구분해서 단어를 적어주세요&#10;예) 삼국유사, 첨성대, 훈민정음">${esc(S.custom)}</textarea>`;
+    if(S.cat==="전체 랜덤" ) return `<p class="hint">모든 분야에서 무작위로 뽑습니다.</p>`;
+    return `<p class="hint">예시: ${BANK[S.cat].slice(0,6).map(esc).join(" · ")} …</p>`;
+  }
+
+  function roles(){
+    const i = S.order[S.revealIdx];
+    const isT = S.roles[i]==="tyrant";
+    const back = isT
+      ? `<div class="face back tyrant">
+           <div class="role">Tyrannos</div>
+           <div class="name">${esc(nameOf(i))}</div>
+           <div class="word small">당신은 참주입니다</div>
+           <div class="tip">제시어를 모릅니다. 시민인 척, 그럴듯하게 둘러대세요.${S.hint?`<br><br><b style="color:var(--gold)">분야: ${esc(S.cat==="직접 입력"||S.cat==="전체 랜덤"?"비공개":S.cat)}</b>`:""}</div>
+         </div>`
+      : `<div class="face back citizen">
+           <div class="role">Polites</div>
+           <div class="name">${esc(nameOf(i))}</div>
+           <div class="word">${esc(S.keyword)}</div>
+           <div class="tip">당신은 시민입니다. 이 제시어를 <b>너무 티 나지 않게</b> 설명하세요.</div>
+         </div>`;
+    const last = S.revealIdx === S.count-1;
+    return `
+    <div class="turnbar">
+      <div class="eyebrow">역할 확인 ${S.revealIdx+1} / ${S.count}</div>
+      <div class="who">${esc(nameOf(i))}</div>
+      <div class="sub">${S.flipped? "확인했으면 숨기고 다음 사람에게 넘기세요" : "다른 사람이 화면을 보지 못하게 한 뒤, 카드를 누르세요"}</div>
+    </div>
+
+    <div class="flip ${S.flipped?"open":""}" id="flip">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="seal">Ostrakon</div>
+          <div class="amphora">🏺</div>
+          <div class="tap">눌러서 내 역할 확인</div>
+        </div>
+        ${back}
+      </div>
+    </div>
+
+    <div class="row mt" style="margin-top:1.8rem">
+      ${S.flipped
+        ? `<button class="btn lg" data-act="next">${last?"모두 확인 완료 · 토론 시작 →":"확인함 · 다음 사람에게 →"}</button>`
+        : `<button class="btn ghost" data-go="setup">← 준비로</button>`}
+    </div>
+    <div class="steps">${Array.from({length:S.count},(_,k)=>`<i class="${k<=S.revealIdx?"on":""}"></i>`).join("")}</div>`;
+  }
+
+  function discuss(){
+    const seats = S.order.map((i,k)=>`
+      ${k?`<span class="arrow">→</span>`:""}
+      <span class="seat"><span class="num">${i+1}</span>${esc(S.names[i]&&S.names[i].trim()? S.names[i].trim():(i+1)+"번")}</span>`).join("");
+    return `
+    <div class="center"><div class="eyebrow">토론 · 두 바퀴</div>
+    <h1 style="font-size:clamp(1.9rem,6vw,3rem)">제시어를 애매하게 설명하세요</h1>
+    <p class="lede">아래 순서대로 한 사람씩, 제시어와 관련된 한마디를 던집니다. 두 바퀴를 돌아요.</p></div>
+
+    <div class="card mt">
+      <span class="label center" style="text-align:center">발표 순서</span>
+      <div class="order">${seats}</div>
+
+      <div class="timerbox">
+        <button class="btn ghost" data-tim="reset" aria-label="타이머 초기화">↺</button>
+        <div class="timer" id="tmr">${fmt(S.timerLeft)}</div>
+        <button class="btn" data-tim="toggle">${S.timerRun?"일시정지":"타이머 시작"}</button>
+        <div class="stepper" data-step="timer" style="transform:scale(.85)">
+          <button data-d="-1">−</button><span class="val" id="v-timer">${S.timerSec}s</span><button data-d="1">+</button>
+        </div>
+      </div>
+
+      <div class="peek">
+        <div class="warn">⚠ 교사·관중용 — 앞에 나온 참가자에게 보이지 않게 하세요</div>
+        ${S.peek
+          ? `<div class="revealword">${esc(S.keyword)}</div><div class="center mt-s"><button class="btn ghost" data-act="peek">가리기</button></div>`
+          : `<div class="center"><button class="btn ghost" data-act="peek">제시어 확인</button></div>`}
+      </div>
+    </div>
+
+    <div class="row mt" style="margin-top:1.8rem">
+      <button class="btn ghost" data-go="roles">← 역할 다시</button>
+      <button class="btn lg" data-go="vote">도편 투표로 →</button>
+    </div>`;
+  }
+
+  function vote(){
+    const total = S.votes.reduce((a,b)=>a+b,0);
+    const cards = Array.from({length:S.count},(_,i)=>`
+      <div class="shard" data-vote="${i}">
+        <button class="minus" data-minus="${i}" aria-label="한 표 빼기">−</button>
+        <div class="pnum">No.${i+1}</div>
+        <div class="pname">${esc(nameOf(i))}</div>
+        <div class="count" id="c-${i}">${S.votes[i]}</div>
+      </div>`).join("");
+    return `
+    <div class="center"><div class="eyebrow">도편 투표 · Ostracism</div>
+    <h1 style="font-size:clamp(1.9rem,6vw,3rem)">누가 참주인가?</h1>
+    <p class="lede">앉은 학생들에게 도편을 나눠 참주라 생각하는 번호를 적게 하세요.
+    개표하면서 해당 도편을 눌러 표를 더합니다.</p></div>
+
+    <div class="shards">${cards}</div>
+    <div class="tally-total">모은 도편 <b id="total">${total}</b> 표</div>
+
+    <div class="row mt" style="margin-top:1.8rem">
+      <button class="btn ghost" data-go="discuss">← 토론</button>
+      <button class="btn lg" data-act="tally">개표 · 추방 공개 →</button>
+    </div>
+    <p class="hint center mt-s">종이 도편만 쓰신다면, 표를 입력하지 않고 바로 눌러도 참주가 공개됩니다.</p>`;
+  }
+
+  function result(){
+    const max = Math.max(...S.votes);
+    const total = S.votes.reduce((a,b)=>a+b,0);
+    const topIdx = S.votes.map((v,i)=>v===max?i:-1).filter(i=>i>=0);
+    const tie = total>0 && topIdx.length>1;
+    const noVotes = total===0 || max===0;
+    const exiled = (!tie && !noVotes) ? topIdx[0] : -1;
+    const tyrants = S.roles.map((r,i)=>r==="tyrant"?i:-1).filter(i=>i>=0);
+    const caughtTyrant = exiled>=0 && S.roles[exiled]==="tyrant";
+
+    let cls, tag, title, sub;
+    if(noVotes){
+      cls="tie"; tag="Isopsephon — 무효"; title="추방이 이뤄지지 않았습니다";
+      sub="개표된 표가 없어 아무도 추방되지 않았습니다. 참주는 아고라에 그대로 남아 있습니다.";
+    } else if(tie){
+      cls="tie"; tag="동수 — 추방 무산"; title="표가 갈렸습니다";
+      sub=`${topIdx.map(nameOf).map(esc).join(", ")}이(가) ${max}표로 동수입니다. 아테네의 규칙대로, 가려지지 않으면 추방은 무산됩니다.`;
+    } else if(caughtTyrant){
+      cls="win"; tag="Ostrakismos — 시민 승리"; title=`${esc(nameOf(exiled))}, 도시에서 추방!`;
+      sub="시민들이 참주를 정확히 가려냈습니다. 그는 10년간 아테네를 떠나야 합니다. 민주정은 지켜졌습니다.";
+    } else {
+      cls="lose"; tag="속임수 성공 — 참주 생존"; title=`${esc(nameOf(exiled))}은(는) 무고했습니다`;
+      sub=`애꿎은 시민이 추방되고, 진짜 참주 ${tyrants.map(nameOf).map(esc).join(", ")}은(는) 아고라에 숨어남았습니다.`;
+    }
+
+    const roster = Array.from({length:S.count},(_,i)=>{
+      const t = S.roles[i]==="tyrant";
+      const voted = i===exiled;
+      return `<div class="rchip ${t?"tyrant":"citizen"} ${voted?"voted":""}">
+        <div class="rn">No.${i+1}${voted?" · 추방":""}</div>
+        <div class="rname">${esc(nameOf(i))}</div>
+        <span class="rrole">${t?"참주":"시민"}</span>
+        ${S.votes[i]?`<div class="rn" style="margin-top:.4rem">${S.votes[i]}표</div>`:""}
+      </div>`;
+    }).join("");
+
+    return `
+    <div class="verdict ${cls}">
+      <div class="vtag">${tag}</div>
+      <h2>${title}</h2>
+      <p class="vsub">${sub}</p>
+    </div>
+
+    <div class="reveal-word">
+      <div class="l">제시어는</div>
+      <div class="w">${esc(S.keyword)}</div>
+    </div>
+
+    <div class="center"><span class="label" style="text-align:center;display:block">모두의 정체</span></div>
+    <div class="roster">${roster}</div>
+
+    <div class="lesson">
+      <h3>도편추방제 이야기</h3>
+      <p>기원전 5세기 아테네 시민들은 참주가 될 위험이 큰 인물의 이름을 도자기 조각(ostrakon)에 새겨 투표했습니다.
+      6,000표 이상이 모여 가장 많이 지목된 사람은 <b>10년간 국외로 추방</b>되었지요.
+      권력을 견제하고 민주정을 지키려던 장치였지만, 때로는 무고한 사람이 여론에 휩쓸려 쫓겨나기도 했습니다.
+      오늘 우리의 투표는 어땠나요?</p>
+    </div>
+
+    <div class="row mt" style="margin-top:2rem">
+      <button class="btn lg" data-act="again">새 판 (같은 설정)</button>
+      <button class="btn ghost lg" data-go="home">처음으로</button>
+    </div>`;
+  }
+
+  // ================= 이벤트 배선 =================
+  function wire(){
+    // 단순 이동
+    stage.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+    // 액션
+    stage.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>action(b.dataset.act));
+
+    // 스테퍼
+    stage.querySelectorAll(".stepper[data-step]").forEach(st=>{
+      const key = st.dataset.step;
+      st.querySelectorAll("button").forEach(btn=>{
+        btn.onclick=()=>stepChange(key, +btn.dataset.d);
+      });
+    });
+
+    // 분야 칩
+    stage.querySelectorAll("#cats .chip").forEach(c=>{
+      c.onclick=()=>{
+        S.cat=c.dataset.cat;
+        stage.querySelectorAll("#cats .chip").forEach(x=>x.setAttribute("aria-pressed", x.dataset.cat===S.cat));
+        $("#cat-extra").innerHTML=catExtra();
+        const ta=$("#custom"); if(ta) ta.oninput=e=>S.custom=e.target.value;
+      };
+    });
+    const ta=$("#custom"); if(ta) ta.oninput=e=>S.custom=e.target.value;
+
+    // 힌트 토글
+    const hint=$("#hint"); if(hint) hint.onchange=e=>S.hint=e.target.checked;
+
+    // 이름 입력
+    stage.querySelectorAll("[data-name]").forEach(inp=>{
+      inp.oninput=e=>{ S.names[+inp.dataset.name]=e.target.value; };
+    });
+
+    // 역할 카드 뒤집기
+    const flip=$("#flip");
+    if(flip){
+      const front=flip.querySelector(".face.front");
+      if(front) front.onclick=()=>{ if(!S.flipped){ S.flipped=true; render(); } };
+    }
+
+    // 타이머 버튼
+    stage.querySelectorAll("[data-tim]").forEach(b=>b.onclick=()=>timer(b.dataset.tim));
+    if(S.phase==="discuss" && S.timerRun) tickRender();
+
+    // 투표
+    stage.querySelectorAll("[data-vote]").forEach(el=>{
+      el.onclick=(e)=>{ if(e.target.closest("[data-minus]"))return; const i=+el.dataset.vote; S.votes[i]++; updVote(i); };
+    });
+    stage.querySelectorAll("[data-minus]").forEach(b=>{
+      b.onclick=(e)=>{ e.stopPropagation(); const i=+b.dataset.minus; if(S.votes[i]>0){S.votes[i]--;updVote(i);} };
+    });
+  }
+
+  function updVote(i){
+    const c=$("#c-"+i); if(c) c.textContent=S.votes[i];
+    const t=$("#total"); if(t) t.textContent=S.votes.reduce((a,b)=>a+b,0);
+  }
+
+  function stepChange(key,d){
+    if(key==="count"){
+      S.count=Math.min(12,Math.max(4,S.count+d));
+      if(S.liars> S.count-1) S.liars=S.count-1;
+      if(S.names.length>S.count) S.names.length=S.count;
+      render();
+    } else if(key==="liars"){
+      S.liars=Math.min(2,Math.max(1,S.liars+d)); $("#v-liars").textContent=S.liars;
+    } else if(key==="timer"){
+      S.timerSec=Math.min(120,Math.max(10,S.timerSec+d*10));
+      S.timerLeft=S.timerSec; stopTimer();
+      $("#v-timer").textContent=S.timerSec+"s"; tickRender();
+      const tg=stage.querySelector('[data-tim="toggle"]'); if(tg) tg.textContent="타이머 시작";
+    }
+  }
+
+  function timer(cmd){
+    if(cmd==="reset"){ stopTimer(); S.timerLeft=S.timerSec; tickRender(); const tg=stage.querySelector('[data-tim="toggle"]'); if(tg)tg.textContent="타이머 시작"; return; }
+    if(cmd==="toggle"){
+      const tg=stage.querySelector('[data-tim="toggle"]');
+      if(S.timerRun){ stopTimer(); if(tg)tg.textContent="타이머 시작"; }
+      else{
+        if(S.timerLeft<=0) S.timerLeft=S.timerSec;
+        S.timerRun=true; if(tg)tg.textContent="일시정지";
+        S.timerId=setInterval(()=>{
+          S.timerLeft--; tickRender();
+          if(S.timerLeft<=0){ stopTimer(); const t=$("#tmr"); if(t)t.classList.add("warn");
+            const g=stage.querySelector('[data-tim="toggle"]'); if(g)g.textContent="타이머 시작"; }
+        },1000);
+      }
+    }
+  }
+
+  function action(a){
+    if(a==="how"){
+      const box=$("#howbox");
+      if(box) box.innerHTML = box.innerHTML.trim() ? "" : howHTML();
+      const inner=$("#howbox .card [data-act='how']"); // 닫기 버튼 재배선
+      stage.querySelectorAll("[data-act='how']").forEach(b=>b.onclick=()=>action("how"));
+      return;
+    }
+    if(a==="start"){
+      // 이름 배열 길이 정리
+      S.names.length=S.count;
+      assignRoles(); go("roles"); return;
+    }
+    if(a==="next"){
+      if(S.revealIdx < S.count-1){ S.revealIdx++; S.flipped=false; render(); }
+      else { go("discuss"); }
+      return;
+    }
+    if(a==="peek"){ S.peek=!S.peek; render(); return; }
+    if(a==="tally"){ go("result"); return; }
+    if(a==="again"){ assignRoles(); go("roles"); return; }
+  }
+
+  // 시작
+  render();
+})();
+</script>
+</body>
+</html>
